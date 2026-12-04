@@ -3,6 +3,23 @@
 Chaque version publiée de Hivey Browser, ce qui change pour vous. Les versions
 suivent Chromium : `156.0.8078.4701` = Chromium 156.0.8078.47, révision Hivey 1.
 
+## 156.0.8078.4728 — 4 décembre 2026
+
+### L'assistant répond enfin sur la page que vous regardez
+- **« Sur ce site », « cette page », « ici », « mes onglets »** : l'assistant lit la page ouverte et agit dans votre
+  onglet, au lieu de chercher la réponse sur le web ou de travailler dans un autre onglet.
+- **Les listes sont lues en entier** : sur une page où chaque produit ou article est dans son propre bloc, l'assistant
+  ne lisait que le premier (« il n'y a qu'un livre », sur une page de 19).
+- **Mesuré sur de vrais sites**, avec le petit modèle, en trois passes : 4, 4 et 3 bonnes réponses sur 7, contre 0
+  avant (prix d'un article, auteur d'une citation, tableau, connexion). Il se trompe encore pour trier ou compter dans
+  une longue liste : c'est le chantier suivant.
+- **« Connecte-toi », « remplis », « clique », « ajoute au panier »** se font dans l'onglet actif, sans avoir à le dire.
+- **Votre identifiant, quand vous le donnez pour le site ouvert, est saisi** : le petit modèle refusait de le faire.
+
+### Un modèle plus fin pour les machines de 32 Go
+- **Qwen3.6 35B-A3B en 3 bits** (16,8 Go) à partir de 30 Go de mémoire : 30, 30 et 29 sur 30 au banc, contre 27 à 29
+  pour la version 2 bits, qui reste celle des machines de 16 Go.
+
 ## 156.0.8078.4727 — 9 novembre 2026
 
 ### Une IA locale bien plus précise, même sans carte graphique
