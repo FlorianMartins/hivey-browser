@@ -1,0 +1,44 @@
+# Hivey 4728: the 3-bit file of the MoE from 30 GB of memory
+--- a/chrome/browser/ui/hivey/hivey_ai_engine.cc
++++ b/chrome/browser/ui/hivey/hivey_ai_engine.cc
+@@ -139,6 +139,17 @@
+        11522702304}}},
+     1,
+     32768};
++// The same model less compressed: 30, 30 and 29 out of 30 on the bench, and 16
++// agent tasks out of 16 three times, where the 2-bit file gives 26 to 29. For
++// the machines that hold it with room for the rest.
++constexpr Model kModelMoeFine = {
++    "Qwen3.6 35B-A3B (3 bits)",
++    {{{"https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/"
++       "a483e9e6cbd595906af30beda3187c2663a1118c/Qwen3.6-35B-A3B-UD-Q3_K_XL.gguf",
++       "a832b9689925f1bd335bbe985cdfb06c36bf2cf268f4f8f6eceafa3ceb515617",
++       16845511648}}},
++    1,
++    32768};
+ 
+ // The memory of the largest real graphics card, in GiB, 0 when there is none.
+ int VideoMemoryGiB() {
+@@ -183,14 +194,20 @@
+ // What suits this machine, by its memory: a "16 GB" PC reports a little less.
+ const Model& AutoModel() {
+   const int64_t mib = base::SysInfo::AmountOfTotalPhysicalMemory().InMiB();
++  // A "32 GB" PC: 16.8 GB of model, the browser and the system beside it.
++  if (mib >= 30 * 1024) {
++    return kModelMoeFine;
++  }
+   if (mib >= 15 * 1024) {
+     return kModelMoe;
+   }
+   return mib < 6 * 1024 ? kModelSmall : kModelAgent;
+ }
+ 
+-constexpr const Model* kModels[] = {&kModelMoe,   &kModelLarge,   &kModelMedium,
+-                                    &kModelAgent, &kModelDefault, &kModelSmall};
++constexpr const Model* kModels[] = {&kModelMoeFine, &kModelMoe,
++                                    &kModelLarge,   &kModelMedium,
++                                    &kModelAgent,   &kModelDefault,
++                                    &kModelSmall};
+ 
+ // What the user chose, null for automatic. Written on the UI thread, read from
+ // file tasks that were posted after it.
