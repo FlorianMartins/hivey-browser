@@ -3,6 +3,32 @@
 Chaque version publiée de Hivey Browser, ce qui change pour vous. Les versions
 suivent Chromium : `156.0.8078.4701` = Chromium 156.0.8078.47, révision Hivey 1.
 
+## 156.0.8078.4729 — 4 décembre 2026
+
+### Le navigateur lit, compte et trie à la place du modèle local
+- **Listes de produits** : sur une page d'articles avec des prix, l'assistant reçoit chaque article avec son titre
+  complet (même quand le site le coupe), leur nombre, le moins cher et le plus cher. Il ne trie plus de tête et
+  n'invente plus la fin d'un titre. « Combien coûtent moins de 20 € ? » est compté par le navigateur.
+- **Tableaux** : le nombre de lignes, et pour chaque colonne de nombres la ligne la plus haute et la plus basse.
+- **Pages suivantes** : « va à la page 2 », « avance de deux pages » ; le navigateur trouve lui-même la page suivante.
+- **Ce que le site répond** : un message d'erreur ou de confirmation affiché après une action est rapporté
+  (« mot de passe invalide »).
+- **« Ce livre », « ce produit », « cette fiche »** parlent de la page ouverte : l'assistant y répond depuis votre
+  onglet au lieu de lancer une recherche web.
+
+### Agir dans la page
+- **Listes déroulantes** : l'assistant choisit une option, même quand la liste n'a pas de nom.
+- **Champ unique et recherche** : il remplit le seul champ d'une page sans étiquette, et valide un champ de recherche
+  qu'il vient de remplir.
+- **Chargements** : il attend la fin d'un chargement avant de lire le résultat.
+- **Adresses inventées** : s'il tente une adresse qui n'existe pas, il revient à la page d'où il venait avec les liens
+  qui correspondent, au lieu de conclure que le site n'a pas l'information.
+
+### Mesuré
+- **Sur de vrais sites, 41 questions, 3 passes** (`tests/real_sites.py`) : le modèle local de 4 Go fait 39, 38, 39 et
+  celui de 12 Go 41, 39, 39. Sur les 21 premières questions, ils faisaient 12 à 16 et 16 à 18 au départ.
+- Le banc de référence ne baisse pas (4 Go : 23,9 sur 30 en moyenne contre 23,6).
+
 ## 156.0.8078.4728 — 4 décembre 2026
 
 ### L'assistant répond enfin sur la page que vous regardez
