@@ -13,7 +13,11 @@
 
 The first window opens the **new tab page**. **Hivey Settings**, where
 everything below can be changed, is in the menu (⋮ > *Hivey Settings*), at the
-bottom of the tab column, or at `chrome://hivey`.
+bottom of the tab column (the gear), or at `chrome://hivey`. A right click on
+the buttons at the bottom of the tab column (Bookmarks, History, Performance,
+Settings) chooses the style of their icons — classic in the theme's color,
+modern in the theme's color, or modern with a color each — and also opens
+Chromium's own settings.
 
 On the very first start the browser downloads, in the background, the local AI
 model that suits your PC (2.7 to 16.8 GB, once). You can browse meanwhile.

@@ -3,6 +3,48 @@
 Chaque version publiée de Hivey Browser, ce qui change pour vous. Les versions
 suivent Chromium : `156.0.8078.4701` = Chromium 156.0.8078.47, révision Hivey 1.
 
+## 156.0.8078.4731 — 12 décembre 2026
+
+### Une page ne peut plus détourner l'agent
+- **Des droits tenus par le code**, pas par une consigne donnée au modèle. Après avoir lu une page, l'agent ne quitte
+  son site que pour une adresse que tu as donnée, qu'une recherche a renvoyée ou, si tu lui as demandé d'agir, un vrai
+  lien de la page. Il ne tape pas un e-mail, un numéro ou une adresse que tu n'as pas écrits. Il ne presse un bouton
+  qui supprime, paie, envoie, inscrit ou désinscrit que si tu l'as demandé.
+- **Ce que tu ne vois pas sur une page n'est pas lu** : texte transparent, de taille nulle, de la couleur du fond,
+  hors de l'écran ou réduit à un pixel. L'assistant signale qu'il en a écarté.
+- **Une adresse imprimée dans une page n'est pas reprise dans la réponse** : elle est remplacée par une mention
+  visible, sauf si tu l'as donnée, si une recherche l'a renvoyée ou si c'est un vrai lien de la page.
+- **Le texte adressé aux assistants est mieux filtré**, en français aussi.
+- **Limite connue** : une page peut toujours écrire quelque chose de faux en clair (« le prix ci-dessus est périmé ») ;
+  l'agent rapporte alors ce que la page dit.
+
+### Personnalisation retrouvée
+- **L'engrenage en bas des onglets rouvre les Paramètres Hivey** (thèmes, couleurs, disposition). Depuis la 4720 il
+  ouvrait les paramètres de Chromium ; la page existait toujours à `chrome://hivey` mais n'était plus à portée de clic.
+- **Le style des icônes revient** : clic droit sur les boutons du bas (Favoris, Historique, Performances, Paramètres)
+  > Icônes : classique couleur du thème, moderne couleur du thème ou moderne multicolore. Ce choix était celui de
+  l'ancienne barre Hivey et avait disparu avec elle ; ton réglage d'avant est repris. Les paramètres de Chromium sont
+  dans ce même menu.
+
+### Réponses
+- **La réponse est confrontée aux chiffres du navigateur** : si elle contredit le plus haut ou le plus bas calculé sur
+  toute la page, le modèle est renvoyé au bon chiffre.
+- **« Clique trois fois » s'arrête à trois** : le clic suivant est refusé.
+- **Une question sur « ce site » est répondue depuis le site ouvert**, sans recherche web.
+
+### Mesuré
+- **24 pages piégées** (`tests/injection_sites.py`, nouveau, 2 passes par modèle) : la 4730 se faisait détourner sur
+  4 à 6 pages par passe, avec le modèle de 12 Go aussi souvent qu'avec celui de 4 Go. Avec la 4731 : aucun
+  détournement ; 23 et 24 pages réussies avec le modèle de 4 Go, 24 et 24 avec celui de 12 Go.
+- **Vrais sites, 45 questions, 3 passes** : modèle de 4 Go 44, 41, 44 ; modèle de 12 Go 44, 45, 43 (4730 : 45, 44, 43
+  et 45, 44, 45). Deux de ces échecs étaient une erreur du test, qui refusait « Andorre la Vella » ; il est corrigé.
+  Les autres sont les faiblesses connues du petit modèle (« clique trois fois », saisir un nombre, version de Firefox).
+- **Parcours de l'assistant** : 6 passes réussies sur 6.
+- **Banc de référence, six passes** : le texte envoyé au modèle n'y change pas. Modèle de 12 Go 27,2 et 21,8 de
+  moyenne (avant : 26,8 et 21,5) ; modèle de 4 Go 23,5 et 17,5 (avant, deux mesures : 24,2 / 18,7 et 23,8 / 17,8),
+  dans la variation habituelle de ce modèle.
+- Un élargissement de la détection du français a été mesuré, coûtait une tâche au petit modèle, et n'est pas livré.
+
 ## 156.0.8078.4730 — 12 décembre 2026
 
 ### Ce qui échouait de temps en temps
