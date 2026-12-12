@@ -21,11 +21,20 @@ Linux, built on [ungoogled-chromium](https://github.com/ungoogled-software/ungoo
   place: themes and a color for every part of the browser (with an eyedropper
   that works anywhere on the screen), vertical tabs, compact mode, side
   panel position, toolbar buttons, a custom new tab page, tab behaviour.
-- **AI that is not a security hole.** The Hivey AI sidebar is built in, with
-  your own key or a local model; it reads a page only when you invoke it
-  there, so pages cannot steer it (prompt injection).
-- **One bar for every tool.** The Hivey bar at the edge of the window opens
-  Hivey Tools' workspaces, the security tools, Resources and Hivey Settings.
+- **AI that runs on your machine.** A local model answers, searches the web
+  with sources and acts in pages for you: no key, no account, nothing sent to
+  an AI provider. The browser picks the model your PC can run (from 6 GB of
+  memory, no graphics card needed) and downloads it once. See
+  [docs/LOCAL_AI.md](docs/LOCAL_AI.md).
+- **An agent held by code, not by promises.** It has access to sites only
+  while it works; what a page says is fenced off from what you asked; text
+  written for AI assistants is removed; payments are refused in the page
+  itself. You see every step, and when the AI reads or controls a page.
+- **One field for everything.** On the new tab page, an address opens the
+  site and anything else goes to the assistant, which chooses between
+  answering, searching and acting.
+- **Private windows, and Tor.** A private window, or one that goes through
+  the Tor network, from the same toolbar button.
 - **Know where a site lives.** The address bar shows the server's country
   and IP, from a database shipped with the browser: no lookup leaves it.
 - **Security tools at hand.** WHOIS, geolocation, DNS, certificates,
@@ -85,10 +94,19 @@ Keeping the patch stack small is what lets us follow Chromium's security
 releases quickly. Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 the release pipeline in [docs/RELEASES.md](docs/RELEASES.md).
 
-## Privacy
+## Documentation
 
-See [docs/PRIVACY.md](docs/PRIVACY.md) for what the browser does and does not
-send, and how we check it.
+| | |
+| --- | --- |
+| [User guide](docs/USER_GUIDE.md) | installing, the assistant, privacy, settings |
+| [Local AI and the agent](docs/LOCAL_AI.md) | engine, models, how a request is handled, what is measured, the agent's security |
+| [Privacy](docs/PRIVACY.md) | what the browser does and does not send, and how it is checked |
+| [Architecture](docs/ARCHITECTURE.md) | the patch stack, the repository, where features live |
+| [Building](docs/BUILDING.md) | prerequisites and every step |
+| [Releases](docs/RELEASES.md) | the release pipeline and automatic Chromium updates |
+| [Tests](tests/README.md) | what each test checks and how to run it |
+| [Roadmap](docs/ROADMAP.md) | done and to do |
+| [Changelog](CHANGELOG.md) | every published version (in French) |
 
 ## License
 
@@ -100,10 +118,11 @@ unmodified except for its default rulesets
 ([source](https://github.com/uBlockOrigin/uBOL-home)); uBlock Origin
 (GPL-3.0-or-later) ships unmodified ([source](https://github.com/gorhill/uBlock)). The server country in
 the location bar uses [IP to Country Lite by DB-IP](https://db-ip.com),
-licensed under CC BY 4.0. The Hivey bar's icons are
-[Phosphor Icons](https://phosphoricons.com) (MIT); the modern style fills them
-with a color gradient. Country flags: [flag-icons](https://flagicons.lipis.dev) (MIT).
+licensed under CC BY 4.0. Icons are
+[Phosphor Icons](https://phosphoricons.com) (MIT). Country flags: [flag-icons](https://flagicons.lipis.dev) (MIT).
 Private windows with Tor use the [Tor](https://www.torproject.org) client (BSD-3-Clause)
-from Tor Browser's expert bundle, unmodified.
+from Tor Browser's expert bundle, unmodified. The local AI engine is
+[llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT), unmodified; the models it runs are
+downloaded by the user's browser and keep their own licences.
 
 Hivey Browser is not affiliated with Google or the Chromium project.

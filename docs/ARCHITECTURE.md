@@ -48,11 +48,12 @@ building without Safe Browsing, the mini installer, and an opt-in
 | `scripts/crx3.py` | packs and signs the bundled extension |
 | `scripts/release.py`, `scripts/autoupdate.py` | releases and the automatic Chromium updates |
 | `brand/brand.json` | product identity |
-| `extensions/bundled.json` | bundled extensions (uBlock Origin Lite), pinned |
+| `extensions/bundled.json` | bundled extensions (uBlock Origin Lite, uBlock Origin, optional Proton VPN), pinned by version and sha256 |
+| `third_party/hivey-ai-sidebar` | the assistant's agent (HiveyAI-Sidebar), a submodule pinned to a commit, packed and signed into the browser |
 | `flags.hivey.gn`, `flags.hivey.<target>.gn` | GN args, applied after the ungoogled ones |
 | `HIVEY_REVISION` | Hivey revision on top of the Chromium version |
 | `patches/series`, `patches/hivey/` | Hivey patches |
-| `tests/` | startup-request and privacy checks (Windows and Linux) |
+| `tests/` | startup requests, privacy checks, the assistant from end to end, the agent on real sites ([tests/README.md](../tests/README.md)) |
 | `third_party/ungoogled-chromium*` | pinned submodules |
 | `docs/` | documentation |
 
@@ -63,7 +64,8 @@ Hivey's patches, by area:
 | `build/` | ThinLTO thread cap, 7-Zip on a Linux host, the updater |
 | `privacy/` | content blocker loader, referrer cap and ad APIs off, fingerprinting (canvas, text, rects, audio, CPU count, fonts, WebGL), GPC + HTTPS-only, Quad9 |
 | `resources/` | Memory Saver, RAM limiter (+ settings), CPU and network limiters |
-| `customization/` | default color, overlay scrollbars, compact mode, Hivey Settings |
+| `customization/` | default color, overlay scrollbars, compact mode, Hivey Settings, themes and the color engine, vertical tabs, the new tab page, the assistant panel and the local AI engine's supervisor, the model catalogue |
+| `branding/` | logo |
 
 New features go into new files (`chrome/browser/hivey/`,
 `chrome/browser/ui/webui/hivey/`, `chrome/browser/resources/hivey_studio/`)
@@ -71,6 +73,35 @@ with small hooks in Chromium's files, so updates rarely conflict.
 
 The build tree lives outside the repository (`$HB_BUILD_DIR`, by default
 `../hivey-browser-build`).
+
+## Local AI
+
+The assistant is three parts that can each change without the others
+([LOCAL_AI.md](LOCAL_AI.md) has the detail):
+
+```
+new tab page / assistant panel      WebUI, chrome/browser/resources/hivey_studio
+        │  asks
+        ▼
+agent (HiveyAI-Sidebar, bundled)    loop, tools, page script; embedded in the panel
+        │  OpenAI-style chat API with tool calls, 127.0.0.1 only
+        ▼
+supervisor (hivey_ai_engine.cc)     picks and downloads the model, starts/pauses/stops
+        │  spawns
+        ▼
+llama-server (llama.cpp, unmodified, pinned by sha256 in hb.py)
+```
+
+- The engine is **not linked into the browser**: `hb.py` (`_stage_ai_engine`)
+  downloads the llama.cpp release named by `AI_ENGINE_VERSION`, checks its
+  hash and copies `llama-server` and its libraries next to the browser
+  (`HiveyAI/` on Windows, in the installer; `hiveyai/` on Linux). Updating it
+  is a version and two hashes.
+- The **model catalogue** (names, URLs, sha256, sizes, context windows) and
+  the choice by machine memory are C++ tables in the supervisor
+  (`customization/hivey-models`, `hivey-moe-agent`, `hivey-moe-fine`).
+- The **agent** is the sidebar extension at a pinned commit. A release of the
+  browser names that commit; what was measured is what ships.
 
 ## Product identity
 

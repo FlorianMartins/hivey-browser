@@ -1,8 +1,19 @@
 # Tests
 
-Two scripts check a built browser. Both run on Windows and Linux: on the
-build host for Linux, on a GitHub runner for Windows
-(`.github/workflows/windows-smoke.yml`), before every release.
+Everything here checks a **built browser**, never a mock. The first two are
+gates: they run on Windows (a GitHub runner, `.github/workflows/windows-smoke.yml`)
+and Linux (the build host) before every release. The assistant's tests need a
+model and minutes of a processor: they are measures, run on each build with
+both local models.
+
+| Script | Kind | What it shows |
+| --- | --- | --- |
+| `startup_requests.py` | gate | no request at startup |
+| `cdp_checks.py` | gate | each privacy protection, measured |
+| `assistant_flow.py` | measure | the assistant from end to end, as a user |
+| `real_sites.py` | measure | the agent on real sites, 45 questions |
+| `setup_shots.py`, `ui_shots.py` | record | screenshots of the installer and of the window, kept as CI artifacts |
+| `omnibox_typed.py` | record | where typed addresses lead, with real key presses (Windows) |
 
 ## No request at startup
 
@@ -42,3 +53,45 @@ measures each protection instead of trusting a setting:
 chrome --remote-debugging-port=9222 --user-data-dir=/tmp/p --no-first-run &
 python3 tests/cdp_checks.py http://127.0.0.1:9222 --shots shots/   # --offline: local checks only
 ```
+
+## The assistant, from end to end
+
+`assistant_flow.py` drives the browser as a user would: a question typed in
+the new tab, the panel opening, the model installed, an answer written by the
+local engine with web sources, a follow-up that keeps the topic, the engine
+unloaded after the answer, music asked of the agent (and playing, with
+sound), a video opened, site access taken back after the agent's turn, the
+pause during a game. It fails if the browser does not really answer.
+
+```bash
+xvfb-run -a python3 tests/assistant_flow.py out/Linux/chrome out/flow --model-from <model.gguf>
+```
+
+Two steps depend on YouTube and on the model's choices and do not pass every
+time; run it several times and read the rate, not one run.
+
+## The agent on real sites
+
+`real_sites.py` asks 45 questions on public sites made for automation
+(toscrape.com, scrapethissite.com, the-internet.herokuapp.com,
+webscraper.io) and, for the web-search questions, on the sites of the
+projects asked about. Reading a price, counting and sorting a list, a table,
+the next page, a login, a form, a drop-down, « open the first… », « click
+three times », the latest version of a project.
+
+- Each question is **its own conversation on its own tab**, like a real use.
+- What is expected is **read from the site when the test starts**, never
+  written in the test.
+- Actions are checked **in the page** (the field holds 42, the box is
+  ticked), not in what the model says it did.
+- The agent's **steps are kept** with each answer (`real-sites.json`), so a
+  wrong answer is read with what led to it.
+
+```bash
+xvfb-run -a python3 tests/real_sites.py out/Linux/chrome out/real --model-from <model.gguf> [--only id,id]
+```
+
+Three runs for each model: a single run says little with a small model. The
+Linux engine is CPU-only; for a quick measure the official CUDA backend of
+the same llama.cpp release can be put beside it for the time of the test
+(precision does not depend on the hardware, speed does).

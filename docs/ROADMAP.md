@@ -51,12 +51,24 @@ ticked: Linux on the build host, Windows on a GitHub Actions runner.
 - [ ] Built-in animations, with a reduced-motion mode
 - [ ] Theme import/export
 
-## Phase 4: Hivey AI sidebar
+## Phase 4: Local AI and the agent
 
-- [x] Built in, in the side panel (HiveyAI-Sidebar, signed into the browser)
-- [x] Bring your own key, or local models
-- [x] Nothing sent until the user sets a provider up; no site access until invoked on a tab
+- [x] Assistant built in (HiveyAI-Sidebar, signed into the browser), in a panel beside the page
+- [x] Local engine (llama.cpp), started on demand, unloaded after the answer, paused during a game
+- [x] Model picked by the machine's memory and downloaded on the first start; several models to choose from
+- [x] Hivey agent 4B: a 4B model fine-tuned for the browser's agent
+- [x] One field on the new tab page; automatic choice between answering, searching and acting
+- [x] Web answers with dated, cited sources read without the user's cookies
+- [x] Agent: reads, clicks, fills forms, navigates, tabs, media
+- [x] The browser counts, sorts and reads for the model (lists, tables, repeated blocks, next page, site messages)
+- [x] End-of-turn checks in code; loop and repeat guards
+- [x] Site access only while the agent works; untrusted content fenced; text addressed to AI removed; payments refused
+- [x] Measured on real sites with both models on each build (`tests/real_sites.py`)
 - [x] Security tools (Hivey Cyber): WHOIS, geolocation, DNS, certificates, VirusTotal, urlscan…
+- [ ] Rights held in code against prompt injection (where the agent may go, what it may type and press), with a test of trapped pages
+- [ ] A large test over every use: comparisons and bookings, media by country, deep research into a local knowledge base
+- [ ] Media availability checked on the platform from the user's own region
+- [ ] Graphics-card engine on Linux
 
 ## Phase 5: Distribution
 

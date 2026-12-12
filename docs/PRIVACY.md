@@ -9,7 +9,7 @@
    without it. It sends nothing about you.
 2. **No accounts required.** No Google sign-in or sync.
 3. **Features that talk to a server say so** and can be turned off (the
-   update check, the Hivey AI sidebar when it comes).
+   update check, the assistant's web search).
 4. **Claims are checked, not assumed.** `tests/startup_requests.py` starts a
    fresh profile with a NetLog capture, then starts it again, and fails on any
    request but the model's on the first start;
@@ -57,29 +57,38 @@ Hivey Browser build flags additionally keep crash/usage reporting
 | USB, serial, HID and Bluetooth devices: sites cannot even ask for them (a common way to fingerprint and to attack hardware) | **Blocked** | Hivey Settings > Privacy, or per site in the address bar | `privacy/block-device-apis` |
 | Hardened mode: no JavaScript optimizer (JIT) on any site, which removes the code most browser exploits target, at some speed cost | Off | Hivey Settings > Privacy | `customization/hivey-studio-themes` |
 
-## The Hivey AI sidebar
+## The assistant
+
+**The model runs on your machine.** Your questions, the pages it reads and
+its answers are not sent to an AI provider: the engine is a local process
+that listens on `127.0.0.1` only. What does leave the machine:
+
+| When | What | To whom |
+| --- | --- | --- |
+| First start, once | the download of the model (nothing about you) | Hugging Face, or this project's GitHub releases for the Hivey agent 4B |
+| A question that needs the web | the search words | DuckDuckGo |
+| The same | requests for the pages read, **without your cookies or session** | those sites |
+| The agent acts in your tab | what any visit sends | the site you are on, as you |
+| Only if you add a provider's key | the conversation | that provider, directly, no Hivey server in between |
 
 AI browsers that read every page by themselves can be steered by a page:
-hidden text tells the assistant to open another site, copy a form or send
-your data somewhere (prompt injection). The Hivey AI sidebar is built so a
-page cannot reach it on its own:
+text tells the assistant to open another site, fill a form or send your data
+somewhere (prompt injection). No wording of a prompt prevents that, so the
+protections are code ([LOCAL_AI.md](LOCAL_AI.md#security-of-the-agent)):
 
-- **No site access by default.** It reads a page only when you open it on
-  that tab (the extension's *on click* access), or on sites you allow in
-  `chrome://extensions`. Only the AI providers' API addresses it names in its
-  manifest, and the web chats it shows (Gemini, Claude, ChatGPT…), stay
-  allowed, so the chat works.
-
-The sites you add to the Hivey bar open in the side panel like in a tab of
-the same profile (same cookies, same protections); no extension is involved.
-- **Your key, your provider.** Nothing is sent anywhere until you add an API
-  key (Anthropic, OpenAI, OpenRouter, Mistral…) or point it at a local model;
-  requests go straight from the browser to that provider, with no Hivey
-  server in between.
+- **No site access at rest.** The assistant's extension reaches a site only
+  while the agent works on your request; the access is taken back when the
+  turn ends. Only the addresses of the AI providers it names and of the web
+  chats it shows stay allowed.
+- **What a page says is fenced** from what you asked, with a delimiter the
+  page cannot guess; text addressed to AI assistants is removed before the
+  model sees it.
+- **Payments are refused in the page itself**, and signed-in AI chat sites
+  are off limits to the agent.
+- **You see it**: the browser draws « the AI is reading this page » and « the
+  agent controls this page » where a page cannot imitate it.
 - **Open source** (MIT, [HiveyAI-Sidebar](https://github.com/FlorianMartins/HiveyAI-Sidebar)),
   built from a pinned commit and signed into the browser like Hivey Shield.
-  Hivey Settings > Privacy shows its status and links to its site access;
-  `chrome://extensions` turns it off.
 
 ## Server country in the location bar
 
@@ -123,8 +132,9 @@ still work: Chromium opens their login page without secure DNS.
 | Update download (installer) | only when a newer, correctly signed release exists | a plain GET without cookies | same |
 
 Nothing else: no extension, component or field-trial update service is
-contacted (the bundled extensions update with the browser). The AI sidebar
-talks only to the AI provider you set up, and only when you use it.
+contacted (the bundled extensions update with the browser). The assistant
+runs its model locally; what it sends, and when, is listed under
+[The assistant](#the-assistant).
 
 ## Build-time downloads are not runtime requests
 
