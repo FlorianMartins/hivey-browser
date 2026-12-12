@@ -1525,7 +1525,17 @@ def step_build(args):
         # jobs (ninja resumes where it stopped).
         log(f'build failed with {jobs} jobs, retrying with {jobs // 2}')
         cmd[cmd.index(str(jobs), cmd.index('-j'))] = str(jobs // 2)
-        run(cmd, cwd=SRC, env=env)
+        # Seen on 4729: the compiler stopped by a signal on a different file at each attempt, with memory
+        # and disk to spare, and through after one more go. A real error fails the same way every time and
+        # still ends the build; a passing crash no longer needs someone to start it again.
+        for attempt in range(3):
+            try:
+                run(cmd, cwd=SRC, env=env)
+                break
+            except subprocess.CalledProcessError:
+                if attempt == 2:
+                    raise
+                log(f'build failed again, attempt {attempt + 2} of 3 with {jobs // 2} jobs')
     mark_done('build')
 
 

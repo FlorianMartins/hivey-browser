@@ -3,6 +3,31 @@
 Chaque version publiée de Hivey Browser, ce qui change pour vous. Les versions
 suivent Chromium : `156.0.8078.4701` = Chromium 156.0.8078.47, révision Hivey 1.
 
+## 156.0.8078.4730 — 12 décembre 2026
+
+### Ce qui échouait de temps en temps
+- **« Lance une vidéo » aboutit** : une fois sur trois, l'onglet restait sur les résultats de recherche. Le navigateur
+  attend maintenant chaque page depuis le début de son chargement et redemande la page de la vidéo tant qu'elle ne
+  s'est pas ouverte. Mesuré sur 36 passes : la vidéo s'ouvre à chaque fois.
+- **L'assistant local fait ce qu'on lui demande avant de répondre** : s'il répond à « ouvre », « clique », « remplis »
+  sans avoir agi, s'il a cliqué deux fois quand on en demandait trois, ou s'il dit « le site ne le dit pas » sans avoir
+  ouvert le lien qui peut le dire, le navigateur le renvoie le faire.
+- **Les adresses écrites comme dans la page sont comprises** : « catalogue/livre/index.html » ou « example.com »
+  étaient refusées à tort.
+- **Pages rangées en lignes** : sur une page de 250 pays rangés trois par ligne, le navigateur comptait les lignes et
+  se trompait de pays pour « la plus grande population ». Il compte les blocs eux-mêmes.
+- **« Le premier livre »** est le premier affiché, plus le moins cher : la liste est annoncée dans l'ordre de la page.
+- **Vérification indépendante (réglage de l'agent)** : elle validait toujours sans vérifier. Elle vérifie maintenant.
+
+### Mesuré
+- **Sur de vrais sites, 45 questions, 3 passes** (`tests/real_sites.py`, 4 questions de recherche web ajoutées) : le
+  modèle local de 4 Go fait 45, 44, 43 et celui de 12 Go 45, 44, 45. La version précédente faisait 40, 39, 38 et
+  39, 39, 40 sur 41 questions.
+- **Parcours de l'assistant** : 31 passes réussies sur 36 pendant la mise au point, contre 6 sur 9 avant. Deux étapes
+  restent irrégulières (la musique qui démarre avec le son, un clic de trop après « ouvre le site »).
+- Le banc de référence n'exécute aucun des fichiers modifiés ; il n'a donc pas été relancé.
+- Le test garde maintenant les étapes de l'agent pour chaque question, et le banc tourne six fois par défaut.
+
 ## 156.0.8078.4729 — 4 décembre 2026
 
 ### Le navigateur lit, compte et trie à la place du modèle local
