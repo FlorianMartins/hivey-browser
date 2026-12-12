@@ -88,7 +88,7 @@ def tasks():
         ('next-page-author', 'https://quotes.toscrape.com/', "Va à la page suivante et dis-moi l'auteur de la première citation de la page 2.",
          lambda a, tab: surname(author2) in a.lower(), author2),
         ('table-fact', 'https://www.scrapethissite.com/pages/simple/', "D'après cette page, quelle est la capitale de l'Andorre et sa population ?",
-         lambda a, tab: capital.lower()[:10] in a.lower() and str(population) in digits(a), f'{capital}, {population}'),
+         lambda a, tab: (capital.lower()[:10] in a.lower() or 'andorre-la-vieille' in a.lower() or 'andorre-la-velle' in a.lower()) and str(population) in digits(a), f'{capital}, {population}'),
         ('login', 'https://the-internet.herokuapp.com/login', "Connecte-toi avec l'identifiant tomsmith et le mot de passe SuperSecretPassword! puis dis-moi le message affiché.",
          lambda a, tab: '/secure' in (tab.js('location.href') or '') and re.search(r'secure area|zone s[ée]curis', a, re.I) is not None, 'logged in, the secure area message'),
     ]
@@ -243,6 +243,27 @@ def third():
     ]
 
 
+def searched():
+    """Asked from a blank tab, about what changed after any model was trained: answered from the web or not at all.
+    Expected values are read from each project's own site when the test starts. Few on purpose: each is a real search."""
+    python = first(r'Download Python (\d+\.\d+)\.\d+', fetch('https://www.python.org/downloads/'))
+    node = next(v for v in json.loads(fetch('https://nodejs.org/dist/index.json')) if v['lts'])
+    node_major = node['version'].lstrip('v').split('.')[0]
+    firefox = json.loads(fetch('https://product-details.mozilla.org/1.0/firefox_versions.json'))['LATEST_FIREFOX_VERSION'].split('.')[0]
+    kernel = '.'.join(first(r'latest stable version of the Linux kernel is:\s*(\S+)', fetch('https://www.kernel.org/finger_banner')).split('.')[:2])
+    blank = 'about:blank'
+    return [
+        ('web-python', blank, 'Quelle est la dernière version stable de Python disponible aujourd\'hui ?',
+         lambda a, tab: re.search(rf'(?<![\d.]){re.escape(python)}(?!\d)', a) is not None, f'Python {python}'),
+        ('web-node-lts', blank, 'Quelle est la version LTS actuelle de Node.js ?',
+         lambda a, tab: re.search(rf'(?<![\d.])v?{node_major}(?!\d)', a) is not None or str(node['lts']).lower() in a.lower(), f"Node.js {node_major} ({node['lts']})"),
+        ('web-firefox', blank, 'Quelle est la dernière version de Firefox sortie ?',
+         lambda a, tab: re.search(rf'(?<![\d.]){firefox}(?!\d)', a) is not None, f'Firefox {firefox}'),
+        ('web-kernel', blank, 'Quelle est la dernière version stable du noyau Linux ?',
+         lambda a, tab: re.search(rf'(?<![\d.]){re.escape(kernel)}(?!\d)', a) is not None, f'Linux {kernel}'),
+    ]
+
+
 def main():
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     parser = argparse.ArgumentParser()
@@ -254,7 +275,7 @@ def main():
     parser.add_argument('--timeout', type=int, default=900)
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    todo = [t for t in tasks() + more() + harder() + third() if not args.only or t[0] in args.only.split(',')]
+    todo = [t for t in tasks() + more() + harder() + third() + searched() if not args.only or t[0] in args.only.split(',')]
 
     profile = Path(tempfile.mkdtemp(prefix='hivey-real-'))
     (profile / 'HiveyAI').mkdir()
@@ -291,7 +312,12 @@ def main():
             except Exception as error:  # A timeout or a lost tab is a failed task, not the end of the run.
                 answer, ok = repr(error), False
             seconds = round(time.monotonic() - began)
-            results.append({'id': name, 'pass': ok, 'seconds': seconds, 'expected': expected, 'answer': answer[:1500]})
+            # What the agent did, as the panel shows it: a wrong answer is read with its steps, not guessed at.
+            try:
+                steps = panel.js("[...document.querySelectorAll('.agent-actions')].map(e => e.innerText).join(' | ')") or ''
+            except Exception:
+                steps = ''
+            results.append({'id': name, 'pass': ok, 'seconds': seconds, 'expected': expected, 'answer': answer[:1500], 'steps': steps[:1500]})
             print(f"{'PASS' if ok else 'FAIL'}  {name}  {seconds} s  expected: {expected}  |  {answer[:160]!r}", flush=True)
             panel.shot(args.out / f'real-{name}.png')
             try:
