@@ -1,0 +1,349 @@
+# Hivey 4731: the tab strip's bottom buttons get their icon styles back (right click), and Settings opens Hivey Settings
+--- a/chrome/browser/ui/views/toolbar/hivey_tab_strip_tools.cc
++++ b/chrome/browser/ui/views/toolbar/hivey_tab_strip_tools.cc
+@@ -4,14 +4,20 @@
+ 
+ #include "chrome/browser/ui/views/toolbar/hivey_tab_strip_tools.h"
+ 
++#include <algorithm>
++#include <cmath>
+ #include <utility>
++#include <vector>
+ 
+ #include "base/functional/bind.h"
+ #include "base/memory/raw_ptr.h"
+ #include "chrome/app/chrome_command_ids.h"
+-#include "chrome/app/vector_icons/vector_icons.h"
++#include "chrome/browser/hivey/hivey_bar_assets.h"
++#include "chrome/browser/hivey/hivey_bar_prefs.h"
++#include "chrome/browser/profiles/profile.h"
+ #include "chrome/browser/ui/browser_commands.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/color/chrome_color_id.h"
+ #include "chrome/browser/ui/side_panel/side_panel_entry_id.h"
+ #include "chrome/browser/ui/side_panel/side_panel_entry_key.h"
+ #include "chrome/browser/ui/side_panel/side_panel_enums.h"
+@@ -21,12 +27,30 @@
+ #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
+ #include "chrome/browser/ui/views/toolbar/hivey_resources_coordinator.h"
+ #include "chrome/browser/ui/views/toolbar/toolbar_button.h"
++#include "base/containers/span.h"
++#include "cc/paint/paint_flags.h"
++#include "cc/paint/paint_shader.h"
+ #include "chrome/grit/generated_resources.h"
+-#include "components/vector_icons/vector_icons.h"
++#include "components/prefs/pref_change_registrar.h"
++#include "components/prefs/pref_service.h"
+ #include "ui/base/l10n/l10n_util.h"
+ #include "ui/base/metadata/metadata_header_macros.h"
+ #include "ui/base/metadata/metadata_impl_macros.h"
++#include "ui/base/models/image_model.h"
++#include "ui/menus/simple_menu_model.h"
++#include "ui/base/mojom/menu_source_type.mojom.h"
++#include "ui/color/color_id.h"
++#include "ui/color/color_provider.h"
++#include "ui/gfx/canvas.h"
++#include "ui/gfx/codec/png_codec.h"
++#include "ui/gfx/color_utils.h"
++#include "ui/gfx/image/image_skia.h"
++#include "ui/gfx/image/image_skia_operations.h"
++#include "ui/gfx/image/image_skia_rep.h"
++#include "ui/gfx/text_utils.h"
+ #include "ui/views/accessibility/view_accessibility.h"
++#include "ui/views/context_menu_controller.h"
++#include "ui/views/controls/menu/menu_runner.h"
+ #include "ui/views/layout/box_layout.h"
+ #include "url/gurl.h"
+ 
+@@ -34,29 +58,113 @@
+ 
+ namespace {
+ 
+-class TabStripTools : public views::View {
++// The context menu of the buttons: the style of their icons, and the two
++// settings pages.
++enum MenuCommand {
++  kCommandIconsMenu = 1,
++  kCommandIconsTheme,
++  kCommandIconsModernTheme,
++  kCommandIconsModern,
++  kCommandHiveySettings,
++  kCommandBrowserSettings,
++};
++constexpr int kIconsGroup = 1;
++
++// A built-in white icon, drawn at 40 px for 20 DIP (crisp at 2x).
++gfx::ImageSkia DecodeIcon(const unsigned char* png, size_t size) {
++  if (!png) {
++    return gfx::ImageSkia();
++  }
++  const SkBitmap bitmap = gfx::PNGCodec::Decode(base::span(png, size));
++  return bitmap.isNull() ? gfx::ImageSkia()
++                         : gfx::ImageSkia::CreateFromBitmap(bitmap, 2.0f);
++}
++
++SkColor ShiftColor(SkColor color,
++                   double hue,
++                   double saturation,
++                   double lightness) {
++  color_utils::HSL hsl;
++  color_utils::SkColorToHSL(color, &hsl);
++  hsl.h = std::fmod(hsl.h + hue + 1.0, 1.0);
++  hsl.s = std::clamp(hsl.s + saturation, 0.0, 1.0);
++  hsl.l = std::clamp(hsl.l + lightness, 0.0, 1.0);
++  return color_utils::HSLToSkColor(hsl, SK_AlphaOPAQUE);
++}
++
++// A modern icon: the solid glyph (`mask`, white, at 2x) filled with a
++// diagonal gradient from `base`: to a livelier neighboring hue for a
++// button's own color (`vivid`), deeper in the same hue for the theme's.
++gfx::ImageSkia NeonIcon(const gfx::ImageSkia& mask, SkColor base, bool vivid) {
++  const SkBitmap glyph_bitmap = mask.GetRepresentation(2.0f).GetBitmap();
++  const gfx::ImageSkia glyph = gfx::ImageSkia::CreateFrom1xBitmap(glyph_bitmap);
++  const int size = glyph_bitmap.width();
++  const SkColor end = vivid ? ShiftColor(base, 0.06, 0.12, -0.06)
++                            : ShiftColor(base, 0, 0, -0.1);
++  gfx::Canvas fill(gfx::Size(size, size), 1.0f, /*is_opaque=*/false);
++  cc::PaintFlags flags;
++  flags.setAntiAlias(true);
++  const SkPoint diagonal[] = {
++      {0, 0}, {static_cast<float>(size), static_cast<float>(size)}};
++  const SkColor4f gradient[] = {SkColor4f::FromColor(base),
++                                SkColor4f::FromColor(end)};
++  flags.setShader(cc::PaintShader::MakeLinearGradient(
++      diagonal, gradient, nullptr, 2, SkTileMode::kClamp));
++  fill.sk_canvas()->drawRect(SkRect::MakeWH(size, size), flags);
++  cc::PaintFlags keep;
++  keep.setBlendMode(SkBlendMode::kDstIn);
++  fill.DrawImageInt(glyph, 0, 0, keep);
++  return gfx::ImageSkia::CreateFromBitmap(fill.GetBitmap(), 2.0f);
++}
++
++// The theme's accent, a little lighter on a dark toolbar (a little deeper
++// on a light one).
++SkColor ThemeIconColor(const ui::ColorProvider& colors) {
++  const SkColor accent = colors.GetColor(ui::kColorSysPrimary);
++  return color_utils::IsDark(colors.GetColor(kColorToolbar))
++             ? color_utils::AlphaBlend(SK_ColorWHITE, accent, 0.38f)
++             : color_utils::AlphaBlend(SK_ColorBLACK, accent, 0.12f);
++}
++
++// Bookmarks, History, Performance and Settings at the bottom of the vertical
++// tab strip. Their icons take one of three styles (right click, or Hivey
++// Settings > Layout): the theme's color, modern in the theme's color, or
++// modern with a color for each. The choice was the Hivey bar's and went away
++// with it in 4718; the buttons were then drawn as plain toolbar icons and
++// Settings opened Chromium's settings instead of Hivey Settings.
++class TabStripTools : public views::View,
++                      public views::ContextMenuController,
++                      public ui::SimpleMenuModel::Delegate {
+   METADATA_HEADER(TabStripTools, views::View)
+ 
+  public:
+   TabStripTools(BrowserWindowInterface* browser,
+                 tabs::VerticalTabStripStateController* state_controller)
+       : browser_(browser) {
++    set_context_menu_controller(this);
++    prefs_.Init(browser_->GetProfile()->GetPrefs());
++    prefs_.Add(hivey::kHiveyBarToolsIconStyle,
++               base::BindRepeating(&TabStripTools::UpdateIcons,
++                                   base::Unretained(this)));
+     layout_ = SetLayoutManager(std::make_unique<views::BoxLayout>());
+     layout_->set_main_axis_alignment(
+         views::BoxLayout::MainAxisAlignment::kCenter);
+     layout_->set_between_child_spacing(2);
+ 
+-    AddTool(kStarIcon, u"Bookmarks",
++    AddTool(kHiveyBarBookmarksIcon,
++            l10n_util::GetStringUTF16(IDS_HIVEY_BAR_BOOKMARKS),
+             base::BindRepeating(&TabStripTools::OpenBookmarks,
+                                 base::Unretained(this)));
+-    AddTool(vector_icons::kHistoryIcon, u"History",
++    AddTool(kHiveyBarHistoryIcon,
++            l10n_util::GetStringUTF16(IDS_HIVEY_BAR_HISTORY),
+             base::BindRepeating(&TabStripTools::OpenHistory,
+                                 base::Unretained(this)));
+-    resources_ = AddTool(kSpeedIcon,
++    resources_ = AddTool(kHiveyBarPerformanceIcon,
+                          l10n_util::GetStringUTF16(IDS_HIVEY_BAR_PERFORMANCE),
+                          base::BindRepeating(&TabStripTools::OpenResources,
+                                              base::Unretained(this)));
+-    AddTool(vector_icons::kSettingsIcon, u"Settings",
++    AddTool(kHiveyBarSettingsIcon,
++            l10n_util::GetStringUTF16(IDS_HIVEY_BAR_SETTINGS),
+             base::BindRepeating(&TabStripTools::OpenSettings,
+                                 base::Unretained(this)));
+ 
+@@ -66,15 +174,146 @@
+             &TabStripTools::OnCollapseChanged, base::Unretained(this)));
+   }
+ 
++  // views::View:
++  void OnThemeChanged() override {
++    views::View::OnThemeChanged();
++    UpdateIcons();
++  }
++
++  // views::ContextMenuController:
++  void ShowContextMenuForViewImpl(
++      views::View* source,
++      const gfx::Point& point,
++      ui::mojom::MenuSourceType source_type) override {
++    menu_model_ = std::make_unique<ui::SimpleMenuModel>(this);
++    icons_menu_model_ = std::make_unique<ui::SimpleMenuModel>(this);
++    icons_menu_model_->AddRadioItemWithStringId(
++        kCommandIconsTheme, IDS_HIVEY_BAR_ICONS_THEME, kIconsGroup);
++    icons_menu_model_->AddRadioItemWithStringId(
++        kCommandIconsModernTheme, IDS_HIVEY_BAR_ICONS_MODERN_THEME,
++        kIconsGroup);
++    icons_menu_model_->AddRadioItemWithStringId(
++        kCommandIconsModern, IDS_HIVEY_BAR_ICONS_MODERN, kIconsGroup);
++    menu_model_->AddSubMenuWithStringId(kCommandIconsMenu, IDS_HIVEY_BAR_ICONS,
++                                        icons_menu_model_.get());
++    menu_model_->AddSeparator(ui::NORMAL_SEPARATOR);
++    // The app menu's labels, without their accelerator mark (a context menu
++    // shows it as a plain « & »).
++    menu_model_->AddItem(
++        kCommandHiveySettings,
++        gfx::RemoveAccelerator(l10n_util::GetStringUTF16(IDS_HIVEY_STUDIO)));
++    menu_model_->AddItem(
++        kCommandBrowserSettings,
++        gfx::RemoveAccelerator(l10n_util::GetStringUTF16(IDS_SETTINGS)));
++    menu_runner_ = std::make_unique<views::MenuRunner>(
++        menu_model_.get(), views::MenuRunner::CONTEXT_MENU);
++    menu_runner_->RunMenuAt(GetWidget(), nullptr,
++                            gfx::Rect(point, gfx::Size()),
++                            views::MenuAnchorPosition::kTopLeft, source_type);
++  }
++
++  // ui::SimpleMenuModel::Delegate:
++  bool IsCommandIdChecked(int command_id) const override {
++    const hivey::HiveyBarIconStyle style = Style();
++    switch (command_id) {
++      case kCommandIconsModern:
++        return style == hivey::HiveyBarIconStyle::kModern;
++      case kCommandIconsModernTheme:
++        return style == hivey::HiveyBarIconStyle::kModernTheme;
++      case kCommandIconsTheme:
++        return style != hivey::HiveyBarIconStyle::kModern &&
++               style != hivey::HiveyBarIconStyle::kModernTheme;
++      default:
++        return false;
++    }
++  }
++
++  void ExecuteCommand(int command_id, int event_flags) override {
++    switch (command_id) {
++      case kCommandIconsTheme:
++        SetStyle(hivey::HiveyBarIconStyle::kTheme);
++        break;
++      case kCommandIconsModernTheme:
++        SetStyle(hivey::HiveyBarIconStyle::kModernTheme);
++        break;
++      case kCommandIconsModern:
++        SetStyle(hivey::HiveyBarIconStyle::kModern);
++        break;
++      case kCommandHiveySettings:
++        chrome::ExecuteCommand(browser_, IDC_HIVEY_STUDIO);
++        break;
++      case kCommandBrowserSettings:
++        chrome::ExecuteCommand(browser_, IDC_OPTIONS);
++        break;
++      default:
++        break;
++    }
++  }
++
+  private:
+-  ToolbarButton* AddTool(const gfx::VectorIcon& icon,
++  struct Tool {
++    raw_ptr<ToolbarButton> button;
++    gfx::ImageSkia image;
++    gfx::ImageSkia modern;
++    SkColor on_dark;
++    SkColor on_light;
++  };
++
++  ToolbarButton* AddTool(const HiveyBarIcon& icon,
+                          const std::u16string& name,
+                          base::RepeatingClosure callback) {
+     auto button = std::make_unique<ToolbarButton>(std::move(callback));
+-    button->SetVectorIcons(icon, icon);
+     button->SetTooltipText(name);
++    // Only an icon: centered, no room kept for a label.
++    button->SetHorizontalAlignment(gfx::ALIGN_CENTER);
++    button->SetImageLabelSpacing(0);
+     button->GetViewAccessibility().SetName(name);
+-    return AddChildView(std::move(button));
++    button->set_context_menu_controller(this);
++    ToolbarButton* added = AddChildView(std::move(button));
++    tools_.push_back({added, DecodeIcon(icon.png, icon.size),
++                      DecodeIcon(icon.modern_png, icon.modern_size),
++                      SkColorSetA(icon.color_on_dark, SK_AlphaOPAQUE),
++                      SkColorSetA(icon.color_on_light, SK_AlphaOPAQUE)});
++    return added;
++  }
++
++  hivey::HiveyBarIconStyle Style() const {
++    return static_cast<hivey::HiveyBarIconStyle>(
++        prefs_.prefs()->GetInteger(hivey::kHiveyBarToolsIconStyle));
++  }
++
++  void SetStyle(hivey::HiveyBarIconStyle style) {
++    prefs_.prefs()->SetInteger(hivey::kHiveyBarToolsIconStyle,
++                               static_cast<int>(style));
++  }
++
++  void UpdateIcons() {
++    const ui::ColorProvider* colors = GetColorProvider();
++    if (!colors) {
++      return;
++    }
++    const hivey::HiveyBarIconStyle style = Style();
++    const bool modern = style == hivey::HiveyBarIconStyle::kModern ||
++                        style == hivey::HiveyBarIconStyle::kModernTheme;
++    const bool own = style == hivey::HiveyBarIconStyle::kModern;
++    const bool dark = color_utils::IsDark(colors->GetColor(kColorToolbar));
++    const SkColor theme_color = ThemeIconColor(*colors);
++    for (const Tool& tool : tools_) {
++      if (tool.image.isNull()) {
++        continue;
++      }
++      const SkColor color =
++          own ? (dark ? tool.on_dark : tool.on_light) : theme_color;
++      const gfx::ImageSkia image =
++          modern ? NeonIcon(tool.modern.isNull() ? tool.image : tool.modern,
++                            color, /*vivid=*/own)
++                 : gfx::ImageSkiaOperations::CreateColorMask(tool.image, color);
++      if (image.isNull()) {
++        continue;
++      }
++      tool.button->SetImageModel(views::Button::STATE_NORMAL,
++                                 ui::ImageModel::FromImageSkia(image));
++    }
+   }
+ 
+   void OnCollapseChanged(tabs::VerticalTabStripCollapseState state) {
+@@ -84,7 +323,9 @@
+     InvalidateLayout();
+   }
+ 
+-  void OpenSettings() { chrome::ExecuteCommand(browser_, IDC_OPTIONS); }
++  // Hivey Settings (themes, layout, resources, privacy), which links to the
++  // browser's own settings; those are also in the right-click menu.
++  void OpenSettings() { chrome::ExecuteCommand(browser_, IDC_HIVEY_STUDIO); }
+ 
+   void OpenResources() {
+     if (auto* coordinator = HiveyResourcesCoordinator::From(browser_)) {
+@@ -112,6 +353,11 @@
+   raw_ptr<BrowserWindowInterface> browser_;
+   raw_ptr<views::BoxLayout> layout_;
+   raw_ptr<ToolbarButton> resources_;
++  std::vector<Tool> tools_;
++  PrefChangeRegistrar prefs_;
++  std::unique_ptr<ui::SimpleMenuModel> menu_model_;
++  std::unique_ptr<ui::SimpleMenuModel> icons_menu_model_;
++  std::unique_ptr<views::MenuRunner> menu_runner_;
+   base::CallbackListSubscription collapse_subscription_;
+ };
+ 

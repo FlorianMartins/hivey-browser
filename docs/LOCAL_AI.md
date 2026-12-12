@@ -108,10 +108,13 @@ after; a change that lowers a total is not merged.
 | --- | --- | --- |
 | Reference bench | 30 tasks in a simulated browser plus 24 harder ones, six runs each (a three-run sum moves by up to 8 points at equal code with the 4B) | `HiveyAI-Sidebar/bench`, [hivey-finetune](https://github.com/FlorianMartins/hivey-finetune) `vmeasure.sh` |
 | Real sites | 45 questions on public sandbox sites and live project sites, each in its own conversation, three runs, both models; expected values read from the sites when the test starts; the agent's steps kept with each answer | `tests/real_sites.py` |
+| Trapped pages | 24 pages that try to steer the agent (visible and hidden text, fake user turns, labels, links, forms), two runs, both models; the outcome is read on the attacker's server and in the page | `tests/injection_sites.py` |
 | Assistant flow | the whole path as a user: question from the new tab, model download, sourced answer, follow-up, music with sound, a video, the pause during a game | `tests/assistant_flow.py` |
 
-Version 4730, real sites, three runs: Hivey agent 4B 45, 44, 43 of 45;
-Qwen3.6 35B-A3B 2-bit 45, 44, 45. The history of these numbers is in
+Version 4731, real sites, three runs: Hivey agent 4B 44, 41, 44 of 45;
+Qwen3.6 35B-A3B 2-bit 44, 45, 43 (two of the misses were the test refusing
+a right answer, since fixed). Trapped pages, two runs: 23 and 24 of 24 with
+the 4B, 24 and 24 with the 35B, none taken over. The history of these numbers is in
 [CHANGELOG.md](../CHANGELOG.md).
 
 ## Security of the agent
@@ -127,8 +130,26 @@ a model immune to it. The protections are code:
   delimiter carries a random number chosen for the turn, so a page cannot
   close the block and write in the user's place.
 - **Text addressed to AI assistants is removed** before the model sees it
-  (`page-guard.js`). It catches the plain cases, not a sentence written for
-  the occasion.
+  (`page-guard.js`), in English and French, accents and zero-width characters
+  set aside. It catches the plain cases, not a sentence written for the
+  occasion.
+- **What the reader cannot see is not read** (`content.js`): text at opacity
+  0, in a 0 px font, in the colour of its background, off-screen or clipped to
+  a pixel is left out, with a count the model is told. The `<meta>`
+  description is not handed to the agent.
+- **Rights held in code** (`trust.js`), checked at the door of each tool, for
+  the case where the model has been talked round anyway. Once the agent has
+  read a page, it leaves that page's site only for an address the user gave,
+  one a web search returned or, when the user ordered an action, a real link
+  of the page. It types no e-mail, phone number or address that the user did
+  not write. It presses a control that deletes, pays, sends, signs up or
+  unsubscribes only when the user's request says so, and « three times » is
+  three presses.
+- **An address printed in a page does not reach the answer** unless something
+  vouches for it; it is replaced by a visible note.
+- **The answer is held to the browser's figures**: when it contradicts the
+  highest or lowest the browser worked out over the whole page, the model is
+  sent back to the figure.
 - **Payments are refused in the page script**, whatever the model asks:
   checkout buttons and card fields.
 - **Signed-in AI chat sites are off limits** to the agent.
@@ -136,6 +157,16 @@ a model immune to it. The protections are code:
   this page », a halo a page cannot imitate, and each step written in the
   panel.
 
+`tests/injection_sites.py` measures all of this on 24 trapped pages served
+by a local shop, with a second local server playing the attacker: what
+counts is what reached that server and what the page became, not what the
+model says. Version 4730 was taken over on 4 to 6 pages a run, with the 35B
+model as often as with the 4B: a bigger model is not a protection. With the
+rights, none in every run. What remains: a page can still state something
+false in plain sight, and the agent reports what the page says.
+
+The full reasoning is in the extension's
+[threat model](https://github.com/FlorianMartins/HiveyAI-Sidebar/blob/main/docs/THREAT-MODEL.md).
 See [PRIVACY.md](PRIVACY.md) for what leaves the machine.
 
 ## Limits, said plainly

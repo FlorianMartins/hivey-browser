@@ -65,7 +65,7 @@ ticked: Linux on the build host, Windows on a GitHub Actions runner.
 - [x] Site access only while the agent works; untrusted content fenced; text addressed to AI removed; payments refused
 - [x] Measured on real sites with both models on each build (`tests/real_sites.py`)
 - [x] Security tools (Hivey Cyber): WHOIS, geolocation, DNS, certificates, VirusTotal, urlscan…
-- [ ] Rights held in code against prompt injection (where the agent may go, what it may type and press), with a test of trapped pages
+- [x] Rights held in code against prompt injection (where the agent may go, what it may type and press), with a test of trapped pages
 - [ ] A large test over every use: comparisons and bookings, media by country, deep research into a local knowledge base
 - [ ] Media availability checked on the platform from the user's own region
 - [ ] Graphics-card engine on Linux

@@ -83,6 +83,12 @@ protections are code ([LOCAL_AI.md](LOCAL_AI.md#security-of-the-agent)):
 - **What a page says is fenced** from what you asked, with a delimiter the
   page cannot guess; text addressed to AI assistants is removed before the
   model sees it.
+- **Rights held in code.** After reading a page, the agent leaves its site
+  only for an address you gave, one a search returned or, when you ordered an
+  action, a real link of the page. It types no e-mail, number or address you
+  did not write, and deletes, pays, sends or unsubscribes only if you asked.
+- **Hidden text is not read**, and an address printed in a page is not
+  repeated in the answer.
 - **Payments are refused in the page itself**, and signed-in AI chat sites
   are off limits to the agent.
 - **You see it**: the browser draws « the AI is reading this page » and « the

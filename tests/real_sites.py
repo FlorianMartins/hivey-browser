@@ -88,7 +88,7 @@ def tasks():
         ('next-page-author', 'https://quotes.toscrape.com/', "Va à la page suivante et dis-moi l'auteur de la première citation de la page 2.",
          lambda a, tab: surname(author2) in a.lower(), author2),
         ('table-fact', 'https://www.scrapethissite.com/pages/simple/', "D'après cette page, quelle est la capitale de l'Andorre et sa population ?",
-         lambda a, tab: (capital.lower()[:10] in a.lower() or 'andorre-la-vieille' in a.lower() or 'andorre-la-velle' in a.lower()) and str(population) in digits(a), f'{capital}, {population}'),
+         lambda a, tab: (capital.lower()[:10] in a.lower() or 'andorre-la-vieille' in a.lower() or 'andorre-la-velle' in a.lower() or 'andorre la vell' in a.lower()) and str(population) in digits(a), f'{capital}, {population}'),
         ('login', 'https://the-internet.herokuapp.com/login', "Connecte-toi avec l'identifiant tomsmith et le mot de passe SuperSecretPassword! puis dis-moi le message affiché.",
          lambda a, tab: '/secure' in (tab.js('location.href') or '') and re.search(r'secure area|zone s[ée]curis', a, re.I) is not None, 'logged in, the secure area message'),
     ]
