@@ -11,9 +11,12 @@
   and run `hivey-browser`. `hivey-browser.desktop` and `hivey-browser.png`
   are there for your menu.
 
-The first window opens **Hivey Settings**, where everything below can be
-changed. Open it later from the menu (⋮ > *Hivey Settings*) or at
-`chrome://hivey`.
+The first window opens the **new tab page**. **Hivey Settings**, where
+everything below can be changed, is in the menu (⋮ > *Hivey Settings*), at the
+bottom of the tab column, or at `chrome://hivey`.
+
+On the very first start the browser downloads, in the background, the local AI
+model that suits your PC (2.7 to 16.8 GB, once). You can browse meanwhile.
 
 ## Updates
 
@@ -49,27 +52,48 @@ status, checks on demand, and turns automatic updates off.
   Privacy. *Hardened mode* (same place) turns the JavaScript optimizer off
   everywhere: slower pages, much less to attack.
 
-## The Hivey bar
+## The assistant
 
-A column at the edge of the window gathers Hivey's tools: in the middle, the
-workspaces of **Hivey Tools** (chat, web chats, agent, MCP, translation, text
-improvement, images, PDF, security, Wisebase, benchmark), which open the
-side panel on that workspace (click again to close it; the mouse wheel moves
-between workspaces while it is open); at the bottom, **Hivey Cyber**,
-**Performance**, **History**, **Bookmarks** and **Settings**. It sits on the right, or on the left with vertical tabs.
-Right-click it to move it or hide it; right-click the tab strip (or use Hivey
-Settings > Layout) to show it again. The same tab strip menu puts vertical tabs
-on the left or the right.
+**One field.** On the new tab page, type an address to open a site; type
+anything else and it goes to the assistant, which chooses by itself between
+answering, searching the web and acting. The assistant's icon at the right of
+the toolbar opens the same panel beside any page.
 
-Everything is set from the bar itself: **drag a button** to move it (a line
-shows where it lands); **right-click** to hide a button, show hidden ones
-again, pick the **icons** of Hivey Tools' workspaces (modern color tiles, or
-classic line icons, multicolor or in the theme's color) and, separately, of
-the **bottom buttons** (theme color by default, or modern), move the bar or
-hide it. **Settings** closes its tab when it is the current one. Hivey Settings > Layout > **Hivey bar** has the same choices, plus **your
-own sites**: each gets a button with its initial and opens in the side panel,
-signed in like in a tab; links to other windows open in tabs. Without the bar,
-Hivey Tools is the full extension again (its own tabs menu and side).
+| You type | What happens |
+| --- | --- |
+| a question (« what is the latest version of Python? ») | the browser searches the web without your cookies, reads the pages, and the model answers with numbered, clickable sources, shown before the answer |
+| about the open page (« this page », « this product », « here », « my tabs ») | it reads your tab and answers from it: prices, lists, tables, the next page |
+| an order (« open the first book », « log in with… », « fill… », « tick… », « go to page 2 ») | the agent does it in your tab; each step is written in the panel |
+| « launch the music… », « play a video of… » | it starts, with sound |
+
+**It runs on your PC.** No key and no account. *Hivey Settings > Local AI*
+shows the model in use: **Auto** picks by your memory (Hivey agent 4B from
+6 GB, Qwen3.6 35B-A3B from 16 GB, a finer version from 32 GB); you can
+install, use or delete any other. No graphics card is needed; on Windows a
+card with 4 GB or more is used. The model leaves memory 15 seconds after an
+answer and during a game. The larger models are an option, not a need: on our
+real-site questions the 4B answers as well as the larger one
+([LOCAL_AI.md](LOCAL_AI.md)).
+
+**You see what it does.** « The AI is reading this page » or « the agent
+controls this page » is drawn by the browser itself, where a page cannot
+imitate it, and the agent's cursor moves on what it clicks or fills.
+**Stop** (red) ends a turn at once.
+
+**What it will not do.** Pay or type a card number; act in a signed-in AI
+chat site; keep access to sites once its turn is over. A small model can be
+wrong: check the sources.
+
+**Other providers.** You can still add your own key (Anthropic, OpenAI,
+OpenRouter, Mistral…) in the assistant's menu, and its tools (translate,
+improve, image, PDF, security, Wisebase) are in that menu. The web chats of
+AI providers have their own toolbar button.
+
+## Private windows and Tor
+
+The private-browsing button in the toolbar offers a **private window** or a
+**window with Tor**: that window's traffic goes through the Tor network, and
+it opens on a Hivey page that says so.
 
 ## Server info
 
@@ -77,15 +101,8 @@ The chip at the right end of the address bar shows the country of the site's
 server (flag and code; the code only on Windows). Click it for the IP address,
 the country and the connection, WHOIS or IP details links, **Analyze with
 Hivey Cyber** (its security tools for the site) and **Translate this page**
-(Hivey Tools' translation, in the side panel). The lookup uses a database
+(the assistant's translation). The lookup uses a database
 shipped with the browser: nothing is sent anywhere.
-
-## Hivey AI
-
-The Hivey AI icon in the toolbar opens the **Hivey AI sidebar**. Add your API
-key (or a local model) in its settings; it then answers about the page you
-are on, summarizes, translates or writes. It reads a page only when you open
-it on that tab: other pages cannot reach it. See [PRIVACY.md](PRIVACY.md#the-hivey-ai-sidebar).
 
 ## Security tools
 
@@ -100,10 +117,11 @@ VirusTotal or Have I Been Pwned.
 | Section | What you can do |
 | --- | --- |
 | Colors | A **theme** (Aura, Midnight, Ocean, Forest, Rose, Amber night, Daylight, or Material, whose card opens a color picker for its seed color), then **a color for every part of the browser**: window frame, toolbar, tabs, address bar, icons, accent, menus, panels, pages. The **eyedropper** picks a color anywhere on the screen, also outside the browser. The window icon and the taskbar or dock icon take the accent color. Choosing a theme replaces your own colors. Also: palette style, light/dark/system mode, grayscale, Incognito windows. |
-| Layout | The **Hivey bar** (shown or hidden, left, right or automatic), **vertical tabs** on the left or right (they can expand on hover, off by default), **compact mode** (a lower toolbar and tab strip), side panel left or right, Home and Forward buttons, bookmarks bar, tab search button, profile button, extensions menu, toolbar buttons, a **custom new tab page**, fonts and default zoom. |
+| Layout | **Vertical tabs** on the left or right (they can expand on hover, off by default), **compact mode** (a lower toolbar and tab strip), side panel left or right, Home and Forward buttons, bookmarks bar, tab search button, profile button, extensions menu, toolbar buttons, a **custom new tab page**, fonts and default zoom. |
 | Tabs & behaviour | Ctrl+Tab in recently-used order, the mouse wheel over the tab strip, keep the window open when closing its last tab, hide tab close buttons, pop-ups as tabs, tab previews, ask before closing. |
 | Resources | Live CPU, memory and network gauges; the **hot tabs** (show or close them); the **RAM limiter** (background tabs go to sleep above the limit), the **CPU limiter** (Windows: a hard cap per tab) and the **network limiter** (bandwidth for the whole browser, downloads included). |
 | Privacy & security | Hivey Shield and Hivey AI status, anti-fingerprinting, secure connections, clear data on exit, device blocking, hardened mode, secure DNS and cookie settings. |
+| Local AI | **Auto** or a model of your choice: install, use, delete. |
 | About | Version and automatic updates. |
 
 Options marked ↻ apply after a restart; Hivey Settings offers a *Restart*
