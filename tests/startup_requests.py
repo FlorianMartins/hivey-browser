@@ -8,7 +8,7 @@ a NetLog capture, lets it idle, closes it, and lists every request and DNS
 lookup it made. Then starts it again on that profile, which is what every
 start after the first one looks like. Allowed: browser-internal URLs
 (chrome://, extensions, data:), the encrypted DNS resolver's own probe
-(dns.quad9.net), and on Windows the proxy auto-discovery lookup (wpad, local
+(dns.quad9.net and its three fallbacks), and on Windows the proxy auto-discovery lookup (wpad, local
 network only, when the system's "Automatically detect settings" is on). None
 carries user data. On the very first start only, the local AI model's download
 from Hugging Face or GitHub is allowed too. Anything else fails the check.
@@ -30,7 +30,7 @@ from urllib.parse import urlsplit
 INTERNAL_SCHEMES = {'chrome', 'chrome-extension', 'chrome-untrusted', 'data', 'blob', 'devtools', 'about'}
 # The encrypted DNS probe, and Windows' proxy auto-discovery (WPAD), which
 # follows the system setting and only asks the local network.
-ALLOWED_HOSTS = {'dns.quad9.net', 'wpad'}
+ALLOWED_HOSTS = {'dns.quad9.net', 'protective.joindns4.eu', 'doh.dns4all.eu', 'cloudflare-dns.com', 'wpad'}
 # The local AI model, fetched once on the very first start: from Hugging Face
 # (and its storage), or the Hivey agent model from a GitHub release (and the
 # storage GitHub redirects to).

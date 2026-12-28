@@ -61,3 +61,4 @@ hivey/customization/hivey-agent-focus.patch
 hivey/customization/hivey-moe-agent.patch
 hivey/customization/hivey-moe-fine.patch
 hivey/customization/hivey-tab-tools-icons.patch
+hivey/privacy/secure-dns-fallbacks.patch

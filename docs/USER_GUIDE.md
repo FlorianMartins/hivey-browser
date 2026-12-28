@@ -7,6 +7,12 @@
   It installs for your user only (no administrator rights) and keeps its data
   in `%LOCALAPPDATA%\Hivey\Browser\User Data`, separate from Chrome or
   Chromium.
+  The installer is not yet signed with a publisher certificate, so Windows
+  shows « Windows protected your PC » (unknown publisher): *More info*, then
+  *Run anyway*. The file's SHA-256 is in `SHA256SUMS` on the release page, to
+  check what you downloaded. With Smart App Control on, Windows 11 blocks any
+  unsigned program and offers no such button; the signed installer is the
+  answer to that and is being prepared.
 - **Linux x64**: extract [hivey-browser-linux-x64.tar.xz](https://github.com/FlorianMartins/hivey-browser/releases/latest/download/hivey-browser-linux-x64.tar.xz) anywhere
   and run `hivey-browser`. `hivey-browser.desktop` and `hivey-browser.png`
   are there for your menu.
@@ -39,7 +45,7 @@ status, checks on demand, and turns automatic updates off.
   counts what it blocked on the page. Click it to relax or tighten filtering
   for a site.
 - **Third-party cookies blocked**, **secure connections only** (a warning
-  before any plain-HTTP page), **encrypted DNS** through Quad9, **Global
+  before any plain-HTTP page), **encrypted DNS** through Quad9 (and three other resolvers when it cannot be reached), **Global
   Privacy Control**, and **Google** for searches (Hivey Settings > Layout
   changes it: DuckDuckGo, Brave, Startpage...).
 - **Fingerprinting protection.** Sites cannot recognize your computer from
@@ -62,6 +68,17 @@ status, checks on demand, and turns automatic updates off.
 anything else and it goes to the assistant, which chooses by itself between
 answering, searching the web and acting. The assistant's icon at the right of
 the toolbar opens the same panel beside any page.
+
+**Conversations.** Each request typed on the new tab page is a conversation
+of its own; follow-up questions are typed in the panel. The panel's header has
+« New conversation » (+) and the history (the clock): every conversation with
+its full title, to open, rename, pin, export, add as context to another, or
+delete, one by one or several at once. They stay on this computer.
+
+**When the search engine refuses.** The assistant searches with DuckDuckGo,
+which sometimes refuses to answer a PC that has just asked several questions.
+The assistant then asks Wikipedia's own search, says so in its steps, and
+cites the articles it read.
 
 | You type | What happens |
 | --- | --- |

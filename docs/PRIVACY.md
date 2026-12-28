@@ -51,7 +51,7 @@ Hivey Browser build flags additionally keep crash/usage reporting
 | GPU vendor and model hidden from WebGL | **On** | `chrome://flags/#spoof-webgl-info` | `privacy/webgl-gpu-info-hidden` |
 | Global Privacy Control (`Sec-GPC: 1`, `navigator.globalPrivacyControl`) | **On** | `chrome://flags/#enable-global-privacy-control` | `privacy/hardened-defaults` |
 | Always use secure connections (strict HTTPS-only) | **On** | Hivey Settings > Privacy, or Settings > Security | `privacy/hardened-defaults` |
-| Encrypted DNS (DNS-over-HTTPS, secure mode) through Quad9, which also refuses known malicious domains | **On** | Settings > Privacy and security > Security | `privacy/secure-dns-quad9` |
+| Encrypted DNS (DNS-over-HTTPS, secure mode) through Quad9, which also refuses known malicious domains, with three fallbacks | **On** | Settings > Privacy and security > Security | `privacy/secure-dns-fallbacks`, `privacy/secure-dns-quad9` |
 | Default search engine: Google (user's choice, 2026-10); its remote new tab page is removed, but a new tab opens the engine's home page (a page of your own, or chrome://new-tab-page, in Hivey Settings > Layout keeps it local). DuckDuckGo, Brave, Startpage, Qwant... one click away | **On** | Hivey Settings > Layout, Settings > Search engine | `customization/google-default-search` |
 | Web pages see the upstream Chromium version, not Hivey's | **On** | — | `build/hivey-updater` |
 | USB, serial, HID and Bluetooth devices: sites cannot even ask for them (a common way to fingerprint and to attack hardware) | **Blocked** | Hivey Settings > Privacy, or per site in the address bar | `privacy/block-device-apis` |
@@ -124,14 +124,20 @@ draws in a canvas or processes audio misbehaves, turn the protection off in
 Hivey Settings and restart.
 
 Why Quad9: a Swiss non-profit, no IP address logging, and it refuses to
-resolve known malicious domains. Captive portals (hotel or airport Wi-Fi)
+resolve known malicious domains. Secure mode never falls back to the
+system's resolver, so one provider alone is one point of failure: a network
+that stops reaching it loses every site. Three more stand behind Quad9, used
+only when the one before fails: DNS4EU (the European Union's public resolver,
+which refuses malicious domains too), DNS4all (a Dutch non-profit) and
+Cloudflare. If none can be reached, Settings > Privacy and security > Security
+> « Use secure DNS » offers another provider or the system's resolver. Captive portals (hotel or airport Wi-Fi)
 still work: Chromium opens their login page without secure DNS.
 
 ## Requests the browser makes on its own
 
 | Request | When | What it sends | Turn it off |
 | --- | --- | --- | --- |
-| Encrypted DNS probe to `dns.quad9.net` | at startup in secure DNS mode | a DNS query for a probe name, no browsing data | Settings > Security > secure DNS |
+| Encrypted DNS probe to `dns.quad9.net` and its three fallbacks (`protective.joindns4.eu`, `doh.dns4all.eu`, `cloudflare-dns.com`) | at startup in secure DNS mode | a DNS query for a probe name, no browsing data | Settings > Security > secure DNS |
 | Proxy auto-discovery (`wpad`, Windows) | at startup, when Windows' *Automatically detect settings* is on | a DNS lookup on the local network only | Windows Settings > Network > Proxy |
 | Local AI model from Hugging Face (`huggingface.co`, redirects to its `hf.co` storage), or the Hivey agent model from this project's GitHub releases (`github.com`, redirects to `githubusercontent.com`) | once, on the very first start, then only when you ask for another model in Hivey Settings > Local AI | a plain GET for the model file, no browsing data | close the browser while it downloads: it does not start again by itself |
 | Update check: `hivey-update.json` (+ signature) from GitHub releases | 10 minutes after start, then every 12 hours | a plain GET without cookies | Hivey Settings > About > Automatic updates |
