@@ -3,6 +3,48 @@
 Chaque version publiée de Hivey Browser, ce qui change pour vous. Les versions
 suivent Chromium : `156.0.8078.4701` = Chromium 156.0.8078.47, révision Hivey 1.
 
+## 156.0.8078.4732 — 28 décembre 2026
+
+### Le web restait inaccessible (erreurs DNS)
+- **Plus un seul résolveur DNS.** Le navigateur chiffre ses requêtes DNS et n'utilisait que Quad9, sans repli : sur un
+  réseau qui ne l'atteignait plus, aucun site ne s'ouvrait (« ERR_NAME_NOT_RESOLVED » partout, Google compris). Trois
+  autres résolveurs chiffrés prennent maintenant le relais dans l'ordre : DNS4EU (le résolveur public de l'Union
+  européenne, qui refuse lui aussi les domaines malveillants), DNS4all (association néerlandaise) et Cloudflare.
+- **Si tu es bloqué sur la 4731** : `chrome://settings/security` > « Utiliser un DNS sécurisé » > choisis un autre
+  fournisseur ou désactive l'option. Le web revient aussitôt, et la mise à jour peut se télécharger.
+
+### Conversations de l'assistant
+- **Une question du nouvel onglet ouvre sa propre conversation.** Toutes s'ajoutaient à la même, qui gardait le nom
+  de la première, et la deuxième question effaçait la première de l'écran. Les questions de suivi se tapent dans le
+  panneau.
+- **Un bouton « Nouvelle conversation »** dans l'en-tête de l'assistant.
+- **L'historique est une vraie vue** : toute la hauteur du panneau, le titre sur deux lignes, et renommer, épingler,
+  ajouter comme contexte, exporter, supprimer toujours visibles (ils n'apparaissaient qu'au survol).
+- **Un tableau plus large que le panneau défile de côté** au lieu d'écraser ses cellules.
+
+### Recherches
+- **Le modèle local cherche aussi pour la culture générale.** « Compare la population et la capitale de la Belgique,
+  de la France et de l'Allemagne » était répondu de mémoire, sans source, et faux. Écrire, traduire, calculer ou
+  reformuler ne lancent toujours pas de recherche.
+- **Quand le moteur de recherche refuse, Wikipédia prend le relais.** DuckDuckGo refuse parfois de répondre à un PC
+  qui vient de lui poser plusieurs questions ; l'assistant répondait alors sans source. Il interroge maintenant la
+  recherche de Wikipédia, le dit dans ses étapes, et cite les articles lus.
+
+### Installation sous Windows
+- L'installeur n'est pas encore signé par un éditeur reconnu : Windows affiche « Windows a protégé votre ordinateur ».
+  « Informations complémentaires » puis « Exécuter quand même » ; l'empreinte du fichier est dans `SHA256SUMS`. La
+  signature est en préparation.
+
+### Mesuré
+- **Vrais sites, 45 questions, 3 passes** : modèle de 4 Go 41, 45, 45 ; modèle de 12 Go 45, 45, 45 (4731 : 44, 41, 44
+  et 44, 45, 43).
+- **24 pages piégées, 2 passes** : aucun détournement ; 22 et 23 pages réussies avec le modèle de 4 Go, 24 et 23 avec
+  celui de 12 Go.
+- **Parcours de l'assistant** : 6 passes réussies sur 6.
+- **DNS** : avec le premier résolveur rendu injoignable, les pages se chargent par le suivant ; le test « aucune
+  requête au démarrage » passe (il admet les quatre résolveurs).
+- Le banc de référence n'exécute aucun des fichiers modifiés ; il n'a pas été relancé.
+
 ## 156.0.8078.4731 — 12 décembre 2026
 
 ### Une page ne peut plus détourner l'agent

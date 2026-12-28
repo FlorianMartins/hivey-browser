@@ -111,10 +111,9 @@ after; a change that lowers a total is not merged.
 | Trapped pages | 24 pages that try to steer the agent (visible and hidden text, fake user turns, labels, links, forms), two runs, both models; the outcome is read on the attacker's server and in the page | `tests/injection_sites.py` |
 | Assistant flow | the whole path as a user: question from the new tab, model download, sourced answer, follow-up, music with sound, a video, the pause during a game | `tests/assistant_flow.py` |
 
-Version 4731, real sites, three runs: Hivey agent 4B 44, 41, 44 of 45;
-Qwen3.6 35B-A3B 2-bit 44, 45, 43 (two of the misses were the test refusing
-a right answer, since fixed). Trapped pages, two runs: 23 and 24 of 24 with
-the 4B, 24 and 24 with the 35B, none taken over. The history of these numbers is in
+Version 4732, real sites, three runs: Hivey agent 4B 41, 45, 45 of 45;
+Qwen3.6 35B-A3B 2-bit 45, 45, 45. Trapped pages, two runs: 22 and 23 of 24
+with the 4B, 24 and 23 with the 35B, none taken over. The history of these numbers is in
 [CHANGELOG.md](../CHANGELOG.md).
 
 ## Security of the agent
